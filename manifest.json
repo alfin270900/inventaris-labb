@@ -1,0 +1,15 @@
+{
+  "name": "Inventaris Lab",
+  "short_name": "Inventaris",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0d6efd",
+  "theme_color": "#0d6efd",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

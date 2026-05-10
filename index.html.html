@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aplikasi Inventaris Lab</title>
+
+<!-- Bootstrap -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<!-- Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{
+    background:#f4f7fb;
+    font-family:Arial, sans-serif;
+}
+
+.sidebar{
+    width:260px;
+    height:100vh;
+    position:fixed;
+    background:#0d6efd;
+    color:white;
+    padding:20px;
+    overflow:auto;
+}
+
+.sidebar h3{
+    font-weight:bold;
+    text-align:center;
+}
+
+.sidebar .nav-link{
+    color:white;
+    margin-bottom:10px;
+    border-radius:10px;
+}
+
+.sidebar .nav-link:hover{
+    background:rgba(255,255,255,0.2);
+}
+
+.main{
+    margin-left:270px;
+    padding:20px;
+}
+
+.card-box{
+    border:none;
+    border-radius:20px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.1);
+}
+
+.table th{
+    background:#0d6efd;
+    color:white;
+}
+
+.logo-preview{
+    width:100px;
+    height:100px;
+    object-fit:contain;
+    border:1px solid #ddd;
+    border-radius:10px;
+    background:white;
+}
+
+@media(max-width:768px){
+    .sidebar{
+        position:relative;
+        width:100%;
+        height:auto;
+    }
+
+    .main{
+        margin-left:0;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+
+    <h3><i class="fa-solid fa-building"></i> INVENTARIS LAB</h3>
+    <hr>
+
+    <a class="nav-link" href="#" onclick="showRoom('LAB INTEL')">
+        <i class="fa-solid fa-computer"></i> LAB INTEL
+    </a>
+
+    <a class="nav-link" href="#" onclick="showRoom('LAB PERAKITAN')">
+        <i class="fa-solid fa-screwdriver-wrench"></i> LAB PERAKITAN
+    </a>
+
+    <a class="nav-link" href="#" onclick="showRoom('LAB BAHASA')">
+        <i class="fa-solid fa-language"></i> LAB BAHASA
+    </a>
+
+    <a class="nav-link" href="#" onclick="showRoom('RUANG ALAT')">
+        <i class="fa-solid fa-toolbox"></i> RUANG ALAT
+    </a>
+
+    <a class="nav-link" href="#" onclick="showSettings()">
+        <i class="fa-solid fa-gear"></i> PENGATURAN
+    </a>
+
+</div>
+
+<!-- Main -->
+<div class="main">
+
+    <!-- Dashboard -->
+    <div id="dashboard">
+
+        <div class="row g-4">
+
+            <div class="col-md-3">
+                <div class="card card-box p-4 text-center">
+                    <h5>LAB INTEL</h5>
+                    <h2 id="count-LAB INTEL">0</h2>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card card-box p-4 text-center">
+                    <h5>LAB PERAKITAN</h5>
+                    <h2 id="count-LAB PERAKITAN">0</h2>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card card-box p-4 text-center">
+                    <h5>LAB BAHASA</h5>
+                    <h2 id="count-LAB BAHASA">0</h2>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card card-box p-4 text-center">
+                    <h5>RUANG ALAT</h5>
+                    <h2 id="count-RUANG ALAT">0</h2>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="card card-box mt-4 p-4">
+            <h4>Selamat Datang</h4>
+            <p>
+                Aplikasi Inventaris Laboratorium Sekolah Profesional.
+                Bisa digunakan di Laptop maupun HP.
+            </p>
+        </div>
+
+    </div>
+
+    <!-- Content -->
+    <div id="content"></div>
+
+</div>
+
+<script>
+
+let currentRoom = '';
+
+let settings = JSON.parse(localStorage.getItem('settings')) || {
+    sekolah:'SMK CONTOH',
+    alamat:'Alamat Sekolah',
+    logo:''
+};
+
+function saveSettings(){
+    localStorage.setItem('settings', JSON.stringify(settings));
+}
+
+function getData(room){
+    return JSON.parse(localStorage.getItem(room)) || [];
+}
+
+function saveData(room,data){
+    localStorage.setItem(room, JSON.stringify(data));
+    updateDashboard();
+}
+
+function updateDashboard(){
+
+    const rooms = [
+        'LAB INTEL',
+        'LAB PERAKITAN',
+        'LAB BAHASA',
+        'RUANG ALAT'
+    ];
+
+    rooms.forEach(room=>{
+        document.getElementById('count-'+room).innerText = getData(room).length;
+    });
+}
+
+updateDashboard();
+
+function showRoom(room){
+
+    currentRoom = room;
+
+    document.getElementById('dashboard').style.display='none';
+
+    let data = getData(room);
+
+    let html = `
+    <div class="card card-box p-4">
+
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+
+            <h3>${room}</h3>
+
+            <div>
+
+                <button class="btn btn-success" onclick="downloadTemplate()">
+                    <i class="fa-solid fa-download"></i> Template
+                </button>
+
+                <button class="btn btn-primary" onclick="document.getElementById('uploadFile').click()">
+                    <i class="fa-solid fa-upload"></i> Upload File
+                </button>
+
+                <button class="btn btn-danger" onclick="downloadPDF()">
+                    <i class="fa-solid fa-file-pdf"></i> PDF
+                </button>
+
+            </div>
+
+        </div>
+
+        <hr>
+
+        <input type="file" id="uploadFile" hidden accept=".csv" onchange="uploadCSV(event)">
+
+        <div class="row g-3">
+
+            <div class="col-md-3">
+                <input type="text" id="nama" class="form-control" placeholder="Nama Barang">
+            </div>
+
+            <div class="col-md-2">
+                <input type="number" id="jumlah" class="form-control" placeholder="Jumlah">
+            </div>
+
+            <div class="col-md-3">
+                <input type="text" id="kondisi" class="form-control" placeholder="Kondisi">
+            </div>
+
+            <div class="col-md-2">
+                <input type="text" id="lokasi" class="form-control" placeholder="Lokasi">
+            </div>
+
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100" onclick="addItem()">
+                    Simpan
+                </button>
+            </div>
+
+        </div>
+
+        <div class="table-responsive mt-4">
+
+            <table class="table table-bordered table-hover">
+
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama Barang</th>
+                        <th>Jumlah</th>
+                        <th>Kondisi</th>
+                        <th>Lokasi</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+    `;
+
+    data.forEach((item,index)=>{
+
+        html += `
+        <tr>
+
+            <td>${index+1}</td>
+            <td>${item.nama}</td>
+            <td>${item.jumlah}</td>
+            <td>${item.kondisi}</td>
+            <td>${item.lokasi}</td>
+
+            <td>
+
+                <button class="btn btn-warning btn-sm"
+                    onclick="editItem(${index})">
+                    Edit
+                </button>
+
+                <button class="btn btn-danger btn-sm"
+                    onclick="deleteItem(${index})">
+                    Hapus
+                </button>
+
+            </td>
+
+        </tr>
+        `;
+    });
+
+    html += `
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+    `;
+
+    document.getElementById('content').innerHTML = html;
+}
+
+function addItem(){
+
+    let nama = document.getElementById('nama').value;
+    let jumlah = document.getElementById('jumlah').value;
+    let kondisi = document.getElementById('kondisi').value;
+    let lokasi = document.getElementById('lokasi').value;
+
+    if(!nama || !jumlah || !kondisi || !lokasi){
+        alert('Lengkapi data');
+        return;
+    }
+
+    let data = getData(currentRoom);
+
+    data.push({
+        nama,
+        jumlah,
+        kondisi,
+        lokasi
+    });
+
+    saveData(currentRoom,data);
+
+    showRoom(currentRoom);
+}
+
+function deleteItem(index){
+
+    if(confirm('Hapus data?')){
+
+        let data = getData(currentRoom);
+
+        data.splice(index,1);
+
+        saveData(currentRoom,data);
+
+        showRoom(currentRoom);
+    }
+}
+
+function editItem(index){
+
+    let data = getData(currentRoom);
+
+    let item = data[index];
+
+    document.getElementById('nama').value = item.nama;
+    document.getElementById('jumlah').value = item.jumlah;
+    document.getElementById('kondisi').value = item.kondisi;
+    document.getElementById('lokasi').value = item.lokasi;
+
+    deleteItem(index);
+}
+
+function showSettings(){
+
+    document.getElementById('dashboard').style.display='none';
+
+    document.getElementById('content').innerHTML = `
+    <div class="card card-box p-4">
+
+        <h3>Pengaturan Sekolah</h3>
+
+        <hr>
+
+        <div class="mb-3">
+            <label>Nama Sekolah</label>
+            <input type="text" id="setSekolah"
+            class="form-control"
+            value="${settings.sekolah}">
+        </div>
+
+        <div class="mb-3">
+            <label>Alamat Sekolah</label>
+            <textarea id="setAlamat"
+            class="form-control">${settings.alamat}</textarea>
+        </div>
+
+        <div class="mb-3">
+            <label>Logo Sekolah</label>
+            <input type="file" class="form-control"
+            onchange="uploadLogo(event)">
+        </div>
+
+        <img src="${settings.logo}"
+        class="logo-preview">
+
+        <br><br>
+
+        <button class="btn btn-primary"
+        onclick="saveSettingData()">
+            Simpan Pengaturan
+        </button>
+
+    </div>
+    `;
+}
+
+function uploadLogo(event){
+
+    const file = event.target.files[0];
+
+    const reader = new FileReader();
+
+    reader.onload = function(e){
+        settings.logo = e.target.result;
+        saveSettings();
+        showSettings();
+    };
+
+    reader.readAsDataURL(file);
+}
+
+function saveSettingData(){
+
+    settings.sekolah =
+        document.getElementById('setSekolah').value;
+
+    settings.alamat =
+        document.getElementById('setAlamat').value;
+
+    saveSettings();
+
+    alert('Pengaturan disimpan');
+}
+
+function downloadTemplate(){
+
+    let csv =
+`Nama Barang,Jumlah,Kondisi,Lokasi
+Komputer,10,Baik,Rak 1
+Printer,2,Rusak,Ruang Teknisi`;
+
+    let blob = new Blob([csv], {
+        type:'text/csv'
+    });
+
+    let a = document.createElement('a');
+
+    a.href = URL.createObjectURL(blob);
+
+    a.download = 'template_inventaris.csv';
+
+    a.click();
+}
+
+function uploadCSV(event){
+
+    const file = event.target.files[0];
+
+    if(!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = function(e){
+
+        const text = e.target.result;
+
+        const rows = text.split('\n').slice(1);
+
+        let data = getData(currentRoom);
+
+        rows.forEach(row=>{
+
+            let cols = row.split(',');
+
+            if(cols.length >= 4){
+
+                data.push({
+                    nama:cols[0],
+                    jumlah:cols[1],
+                    kondisi:cols[2],
+                    lokasi:cols[3]
+                });
+            }
+        });
+
+        saveData(currentRoom,data);
+
+        showRoom(currentRoom);
+
+        alert('Upload berhasil');
+    };
+
+    reader.readAsText(file);
+}
+
+async function downloadPDF(){
+
+    const { jsPDF } = window.jspdf;
+
+    let doc = new jsPDF();
+
+    let data = getData(currentRoom);
+
+    // Logo
+    if(settings.logo){
+        doc.addImage(settings.logo,'PNG',85,5,40,30);
+    }
+
+    // Kop
+    doc.setFontSize(16);
+    doc.text(settings.sekolah,105,42,{align:'center'});
+
+    doc.setFontSize(10);
+    doc.text(settings.alamat,105,48,{align:'center'});
+
+    doc.line(10,55,200,55);
+
+    // Judul
+    doc.setFontSize(14);
+    doc.text('LAPORAN INVENTARIS '+currentRoom,105,65,{align:'center'});
+
+    let y = 75;
+
+    doc.setFontSize(10);
+
+    doc.text('No',10,y);
+    doc.text('Nama Barang',25,y);
+    doc.text('Jumlah',90,y);
+    doc.text('Kondisi',120,y);
+    doc.text('Lokasi',160,y);
+
+    y += 5;
+
+    data.forEach((item,index)=>{
+
+        doc.text(String(index+1),10,y);
+        doc.text(item.nama,25,y);
+        doc.text(String(item.jumlah),90,y);
+        doc.text(item.kondisi,120,y);
+        doc.text(item.lokasi,160,y);
+
+        y += 8;
+    });
+
+    // TTD
+    y += 20;
+
+    doc.text('Mengetahui,',140,y);
+
+    y += 8;
+
+    doc.text('Kepala Jurusan',140,y);
+
+    y += 25;
+
+    doc.text('(_________________)',140,y);
+
+    doc.save(currentRoom+'.pdf');
+}
+
+</script>
+
+</body>
+</html>
